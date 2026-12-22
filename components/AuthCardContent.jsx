@@ -8,6 +8,8 @@ import {
   FiEyeOff,
   FiLock,
   FiLogOut,
+  FiMail,
+  FiRefreshCw,
   FiShield,
   FiUnlock,
   FiUserCheck,
@@ -22,8 +24,34 @@ import {
   FREE_SOLVED_LIMIT,
   loginAccountWithPassword,
   registerAccountWithPassword,
+  resendSignupVerification,
   signOutAccount,
+  syncCloudProgressIfLoggedIn,
+  verifyEmailOtpCode,
 } from "@/lib/practiceStore";
+
+function GoogleLogoIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.14H1.03v3.14C3.04 21.14 7.19 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.03 14.01a7.17 7.17 0 0 1 0-4.02V6.85H1.03a11.98 11.98 0 0 0 0 10.3l4-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.04 2.86 1.03 6.85l4 3.14c.98-2.95 3.73-5.24 6.97-5.24Z"
+      />
+    </svg>
+  );
+}
 
 export default function AuthCardContent({
   practiceState,
@@ -35,7 +63,7 @@ export default function AuthCardContent({
   isModal = true,
 }) {
   const existingProfile = practiceState?.leadProfile || null;
-  const [mode, setMode] = useState(initialMode); // "login" | "register"
+  const [mode, setMode] = useState(initialMode); // "login" | "register" | "verify"
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState("");
@@ -52,6 +80,12 @@ export default function AuthCardContent({
   const [targetTrack, setTargetTrack] = useState(TARGET_TRACK_OPTIONS[0]);
   const [marketingOptIn, setMarketingOptIn] = useState(true);
 
+  // Email verification fields
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [infoMsg, setInfoMsg] = useState("");
+  const [googleLoading, setGoogleLoading] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [suggestSwitchTo, setSuggestSwitchTo] = useState(null);
@@ -60,20 +94,34 @@ export default function AuthCardContent({
 
   async function handleGoogleLogin() {
     const sb = getSupabaseClient();
-    if (!sb) return;
+    if (!sb) {
+      setErrorMsg("Google login is not configured in this environment.");
+      return;
+    }
     setErrorMsg("");
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.href },
-    });
-    if (error) {
-      setErrorMsg(error.message);
+    setInfoMsg("");
+    setGoogleLoading(true);
+    try {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: typeof window !== "undefined" ? window.location.href : undefined,
+        },
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        setGoogleLoading(false);
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not start Google sign-in.");
+      setGoogleLoading(false);
     }
   }
 
   async function handleLoginSubmit(e) {
     e.preventDefault();
     setErrorMsg("");
+    setInfoMsg("");
     setSuggestSwitchTo(null);
 
     const cleanEmail = loginEmail.trim().toLowerCase();
@@ -99,6 +147,9 @@ export default function AuthCardContent({
       if (err?.code === "ACCOUNT_NOT_FOUND") {
         setSuggestSwitchTo("register");
         setEmail(cleanEmail);
+      } else if (err?.code === "EMAIL_NOT_CONFIRMED") {
+        setSuggestSwitchTo("verify");
+        setVerifyEmail(cleanEmail);
       }
     } finally {
       setSaving(false);
@@ -108,6 +159,7 @@ export default function AuthCardContent({
   async function handleRegisterSubmit(e) {
     e.preventDefault();
     setErrorMsg("");
+    setInfoMsg("");
     setSuggestSwitchTo(null);
 
     const cleanName = fullName.trim();
@@ -133,7 +185,7 @@ export default function AuthCardContent({
 
     setSaving(true);
     try {
-      const nextState = await registerAccountWithPassword({
+      const result = await registerAccountWithPassword({
         profile: {
           fullName: cleanName,
           email: cleanEmail,
@@ -145,13 +197,92 @@ export default function AuthCardContent({
         },
         state: practiceState,
       });
-      onAuthComplete(nextState);
+
+      if (result?.verificationRequired) {
+        setVerifyEmail(result.email || cleanEmail);
+        setLoginEmail(result.email || cleanEmail);
+        setLoginPassword(password);
+        setMode("verify");
+        setInfoMsg(
+          `Verification email sent to ${result.email || cleanEmail}. Click the link in your inbox (or enter the OTP code below) to unlock your account.`
+        );
+        return;
+      }
+
+      onAuthComplete(result?.state || result);
     } catch (err) {
       setErrorMsg(err?.message || "Could not complete registration.");
       if (err?.code === "ACCOUNT_EXISTS") {
         setSuggestSwitchTo("login");
         setLoginEmail(err.existingEmail || cleanEmail);
       }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleVerifyOtpSubmit(e) {
+    e.preventDefault();
+    setErrorMsg("");
+    setInfoMsg("");
+    setSaving(true);
+    try {
+      const nextState = await verifyEmailOtpCode({
+        email: verifyEmail || loginEmail || email,
+        token: otpCode,
+        state: practiceState,
+      });
+      onAuthComplete(nextState);
+    } catch (err) {
+      setErrorMsg(err?.message || "Invalid or expired verification code.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleCheckVerifiedLink() {
+    setErrorMsg("");
+    setInfoMsg("");
+    setSaving(true);
+    try {
+      const synced = await syncCloudProgressIfLoggedIn(practiceState);
+      if (synced?.leadProfile) {
+        onAuthComplete(synced);
+        return;
+      }
+      const targetEmail = (verifyEmail || loginEmail || email).trim().toLowerCase();
+      const targetPass = loginPassword || password;
+      if (targetEmail && targetPass.length >= 6) {
+        const loggedIn = await loginAccountWithPassword({
+          email: targetEmail,
+          password: targetPass,
+          state: practiceState,
+        });
+        onAuthComplete(loggedIn);
+        return;
+      }
+      setErrorMsg(
+        "Email is still awaiting confirmation. Please click the verification link inside your inbox first, then tap this button again."
+      );
+    } catch (err) {
+      setErrorMsg(
+        err?.message || "Please verify your email from the inbox link before continuing."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleResendEmail() {
+    const targetEmail = (verifyEmail || loginEmail || email).trim().toLowerCase();
+    setErrorMsg("");
+    setInfoMsg("");
+    setSaving(true);
+    try {
+      await resendSignupVerification(targetEmail);
+      setInfoMsg(`Fresh verification email sent to ${targetEmail}. Check Inbox / Spam.`);
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not resend verification email.");
     } finally {
       setSaving(false);
     }
@@ -224,13 +355,15 @@ export default function AuthCardContent({
           : "1 Account · Unlocks Everything Free";
 
   const subtitleText =
-    mode === "login"
-      ? "Pick up where you left off with Email & Password — zero repeated forms."
-      : "Register once cleanly to get instant JWT access across 10,200+ Problems, 108 Projects & 52 ATS Resumes.";
+    mode === "verify"
+      ? "Confirm your Email ID to activate free lifetime access across all labs."
+      : mode === "login"
+        ? "Pick up where you left off, or start something new."
+        : "Register once with Email Verification to unlock 10,200+ Problems, 108 Projects & 52 ATS Resumes.";
 
   return (
     <div>
-      <div className="mb-4">
+      <div className="mb-5 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/15 border border-violet-500/30 px-3 py-1 text-[11px] font-semibold text-violet-600 dark:text-violet-300">
           <FiLock className="h-3 w-3" />
           <span>{badgeText}</span>
@@ -238,71 +371,220 @@ export default function AuthCardContent({
 
         <h2
           id="lead-modal-title"
-          className="mt-3 font-heading text-xl sm:text-2xl font-bold text-foreground"
+          className="mt-3 font-heading text-2xl font-bold tracking-tight text-foreground"
         >
-          {mode === "login" ? "Sign in to your account" : "Create your free account"}
+          {mode === "verify"
+            ? "Verify your email address"
+            : mode === "login"
+              ? "Sign in to your account"
+              : "Create your free account"}
         </h2>
-        <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">{subtitleText}</p>
+        <p className="mt-1.5 text-xs sm:text-sm text-muted leading-relaxed">{subtitleText}</p>
       </div>
 
-      {/* Google OAuth shortcut when Supabase is connected */}
-      {supabaseEnabled && (
-        <div className="mb-4">
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-muted py-2.5 px-4 text-sm font-semibold text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
-          >
-            <span>Sign in with Google</span>
-          </button>
-          <div className="relative my-3.5 flex items-center justify-center">
-            <span className="h-px w-full bg-border" />
-            <span className="bg-surface px-3 text-[11px] text-muted uppercase tracking-wider shrink-0">
-              or continue with email
-            </span>
-            <span className="h-px w-full bg-border" />
+      {/* Prominent NamasteDev-style Google OAuth pill & quick circle actions */}
+      {mode !== "verify" && (
+        <div className="mb-5">
+          {supabaseEnabled && (
+            <>
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={googleLoading}
+                className="flex w-full items-center justify-center gap-3 rounded-full border border-border bg-surface-muted/80 py-2.5 px-5 text-sm font-semibold text-foreground shadow-sm hover:bg-surface-hover hover:border-violet-500/40 disabled:opacity-60 transition-all cursor-pointer"
+              >
+                <GoogleLogoIcon className="h-4 w-4 shrink-0" />
+                <span>{googleLoading ? "Connecting Google..." : "Sign in with Google"}</span>
+              </button>
+
+              <div className="relative my-4 flex items-center justify-center">
+                <span className="h-px w-full bg-border" />
+                <span className="bg-surface px-3 text-[11px] font-medium text-muted shrink-0">
+                  or continue with
+                </span>
+                <span className="h-px w-full bg-border" />
+              </div>
+            </>
+          )}
+
+          {/* Circular quick selector pills (only working real auth methods) */}
+          <div className="flex items-center justify-center gap-5">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setErrorMsg("");
+                setInfoMsg("");
+                setSuggestSwitchTo(null);
+              }}
+              className="group flex flex-col items-center gap-1.5 cursor-pointer"
+            >
+              <span
+                className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all ${
+                  mode === "login"
+                    ? "border-violet-500 bg-violet-500/15 text-violet-500 shadow-sm"
+                    : "border-border bg-surface-muted text-foreground group-hover:border-violet-500/40 group-hover:bg-surface-hover"
+                }`}
+              >
+                <FiMail className="h-4 w-4" />
+              </span>
+              <span
+                className={`text-[11px] font-semibold ${
+                  mode === "login" ? "text-violet-500" : "text-muted group-hover:text-foreground"
+                }`}
+              >
+                Email
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode("register");
+                setErrorMsg("");
+                setInfoMsg("");
+                setSuggestSwitchTo(null);
+              }}
+              className="group flex flex-col items-center gap-1.5 cursor-pointer"
+            >
+              <span
+                className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all ${
+                  mode === "register"
+                    ? "border-violet-500 bg-violet-500/15 text-violet-500 shadow-sm"
+                    : "border-border bg-surface-muted text-foreground group-hover:border-violet-500/40 group-hover:bg-surface-hover"
+                }`}
+              >
+                <FiUserPlus className="h-4 w-4" />
+              </span>
+              <span
+                className={`text-[11px] font-semibold ${
+                  mode === "register" ? "text-violet-500" : "text-muted group-hover:text-foreground"
+                }`}
+              >
+                Register
+              </span>
+            </button>
+
+            {supabaseEnabled && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("verify");
+                  setVerifyEmail((v) => v || loginEmail || email);
+                  setErrorMsg("");
+                  setInfoMsg("");
+                  setSuggestSwitchTo(null);
+                }}
+                className="group flex flex-col items-center gap-1.5 cursor-pointer"
+              >
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all ${
+                    mode === "verify"
+                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-500 shadow-sm"
+                      : "border-border bg-surface-muted text-foreground group-hover:border-emerald-500/40 group-hover:bg-surface-hover"
+                  }`}
+                >
+                  <FiShield className="h-4 w-4" />
+                </span>
+                <span className="text-[11px] font-semibold text-muted group-hover:text-foreground">
+                  Verify Email
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* Mode Switcher: Sign In vs One-Time Registration */}
-      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface-muted p-1">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("login");
-            setErrorMsg("");
-            setSuggestSwitchTo(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
-            mode === "login"
-              ? "bg-surface text-foreground shadow-sm border border-border"
-              : "text-muted hover:text-foreground"
-          }`}
-        >
-          <FiUserCheck className="h-3.5 w-3.5" />
-          <span>Sign In</span>
-        </button>
+      {mode === "verify" ? (
+        <div className="space-y-4">
+          {infoMsg && (
+            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-300 leading-relaxed">
+              {infoMsg}
+            </div>
+          )}
 
-        <button
-          type="button"
-          onClick={() => {
-            setMode("register");
-            setErrorMsg("");
-            setSuggestSwitchTo(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
-            mode === "register"
-              ? "bg-surface text-foreground shadow-sm border border-border"
-              : "text-muted hover:text-foreground"
-          }`}
-        >
-          <FiUserPlus className="h-3.5 w-3.5" />
-          <span>Register (New)</span>
-        </button>
-      </div>
+          <form onSubmit={handleVerifyOtpSubmit} className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold text-foreground mb-1">
+                Registered Email ID *
+              </label>
+              <input
+                type="email"
+                required
+                value={verifyEmail}
+                onChange={(e) => setVerifyEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-xl border border-border bg-surface-muted px-3 py-2 text-sm text-foreground placeholder:text-muted focus:border-violet-500 focus:outline-none"
+              />
+            </div>
 
-      {mode === "login" ? (
+            <div>
+              <label className="block text-xs font-semibold text-foreground mb-1">
+                Verification Code / OTP (if shown in email)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value)}
+                placeholder="Enter OTP from email (optional if link clicked)"
+                className="w-full rounded-xl border border-border bg-surface-muted px-3 py-2 text-sm text-foreground placeholder:text-muted focus:border-violet-500 focus:outline-none"
+              />
+            </div>
+
+            {errorMsg && (
+              <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-3 py-2 text-xs font-medium text-red-500">
+                {errorMsg}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCheckVerifiedLink}
+              disabled={saving}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-2.5 px-4 text-sm font-bold text-white shadow-md hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer"
+            >
+              <FiCheckCircle className="h-4 w-4" />
+              <span>{saving ? "Checking..." : "I've Clicked the Email Link — Continue"}</span>
+            </button>
+
+            {otpCode.trim().length >= 4 && (
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-2.5 px-4 text-sm font-bold text-white shadow-md hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer"
+              >
+                <FiUnlock className="h-4 w-4" />
+                <span>{saving ? "Verifying Code..." : "Verify with Email Code"}</span>
+              </button>
+            )}
+          </form>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <button
+              type="button"
+              onClick={handleResendEmail}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 font-semibold text-violet-500 hover:underline cursor-pointer disabled:opacity-50"
+            >
+              <FiRefreshCw className="h-3.5 w-3.5" />
+              <span>Resend Verification Email</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setErrorMsg("");
+                setInfoMsg("");
+              }}
+              className="font-semibold text-muted hover:text-foreground cursor-pointer"
+            >
+              ← Back to Sign In
+            </button>
+          </div>
+        </div>
+      ) : mode === "login" ? (
         <form onSubmit={handleLoginSubmit} className="space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">Email ID *</label>
@@ -353,6 +635,20 @@ export default function AuthCardContent({
                   className="font-bold underline cursor-pointer text-foreground"
                 >
                   Create a new account now →
+                </button>
+              )}
+              {suggestSwitchTo === "verify" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("verify");
+                    setVerifyEmail(loginEmail);
+                    setErrorMsg("");
+                    setSuggestSwitchTo(null);
+                  }}
+                  className="font-bold underline cursor-pointer text-foreground"
+                >
+                  Verify Email / Resend Confirmation Link →
                 </button>
               )}
             </div>
@@ -528,7 +824,13 @@ export default function AuthCardContent({
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-2.5 px-4 text-sm font-bold text-white shadow-md hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer"
           >
             <FiCheckCircle className="h-4 w-4" />
-            <span>{saving ? "Creating JWT Account..." : "Register & Unlock All Access Free"}</span>
+            <span>
+              {saving
+                ? "Sending Verification Email..."
+                : supabaseEnabled
+                  ? "Register & Send Verification Email"
+                  : "Register & Unlock All Access Free"}
+            </span>
           </button>
         </form>
       )}
