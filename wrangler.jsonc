@@ -2,5 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mohitdecodes-practice",
   "compatibility_date": "2026-12-22",
-  "pages_build_output_dir": "./out"
+  "pages_build_output_dir": "./out",
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://wltccaeybqtdkxhkryqx.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsdGNjYWV5YnF0ZGt4aGtyeXF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NTQwODYsImV4cCI6MjExMzUzMDA4Nn0._7Eqwxvn_PQUxJzkq-jrWPPJOwIiXldd_rdf8CKz1uI",
+    "NEXT_PUBLIC_MAIN_SITE_URL": "https://mohitdecodes.in",
+    "NEXT_PUBLIC_LEADS_ADMIN_PIN": "mohit2027"
+  }
 }
