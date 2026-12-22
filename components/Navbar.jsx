@@ -125,8 +125,6 @@ export default function Navbar({
 
           <a
             href="https://mohitdecodes.in"
-            target="_blank"
-            rel="noopener noreferrer"
             className="hidden lg:inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
           >
             <span>Main Site</span>

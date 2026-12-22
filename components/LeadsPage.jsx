@@ -15,8 +15,10 @@ import {
 } from "react-icons/fi";
 import Navbar from "@/components/Navbar";
 import {
+  deleteCloudLeadWithPin,
   deleteLocalLeadByEmail,
   exportLeadsToCsv,
+  fetchCloudLeadsWithPin,
   loadLocalLeads,
   loadPracticeState,
 } from "@/lib/practiceStore";
@@ -34,20 +36,44 @@ export default function LeadsPage() {
   const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState("");
+  const [loadingCloud, setLoadingCloud] = useState(false);
   const [leads, setLeads] = useState([]);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [showSetupGuide, setShowSetupGuide] = useState(false);
+
+  async function refreshLeads(pinValue) {
+    const localList = loadLocalLeads();
+    setLeads(localList);
+    if (!isSupabaseConfigured || !pinValue) return;
+    setLoadingCloud(true);
+    try {
+      const cloudList = await fetchCloudLeadsWithPin(pinValue);
+      const merged = [];
+      const seen = new Set();
+      for (const item of [...cloudList, ...localList]) {
+        const key = String(item.email || "").toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        merged.push(item);
+      }
+      setLeads(merged);
+    } finally {
+      setLoadingCloud(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
       setPracticeState(loadPracticeState());
-      setLeads(loadLocalLeads());
+      const localList = loadLocalLeads();
+      setLeads(localList);
       try {
         if (sessionStorage.getItem(ADMIN_SESSION_KEY) === "1") {
           setAdminUnlocked(true);
+          refreshLeads(ADMIN_PASSCODE);
         }
       } catch {
         // ignore storage restrictions
@@ -68,6 +94,7 @@ export default function LeadsPage() {
       } catch {
         // ignore
       }
+      refreshLeads(pinInput.trim());
     } else {
       setPinError("Incorrect admin passcode. Please try again.");
     }
@@ -109,8 +136,12 @@ export default function LeadsPage() {
     URL.revokeObjectURL(url);
   }
 
-  function handleDeleteLead(email) {
-    setLeads(deleteLocalLeadByEmail(email));
+  async function handleDeleteLead(email) {
+    deleteLocalLeadByEmail(email);
+    await deleteCloudLeadWithPin(ADMIN_PASSCODE, email);
+    setLeads((prev) =>
+      prev.filter((item) => (item.email || "").toLowerCase() !== String(email || "").toLowerCase())
+    );
   }
   function handleDownloadCsv() {
     const csv = exportLeadsToCsv(filtered);
@@ -257,7 +288,7 @@ export default function LeadsPage() {
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex items-center gap-2 text-xs text-muted font-medium">
               <FiUsers className="h-4 w-4 text-violet-500" />
-              <span>Captured Browser Leads</span>
+              <span>{loadingCloud ? "Syncing Cloud Leads..." : "Captured Leads (Cloud + Local)"}</span>
             </div>
             <p className="mt-1 font-heading text-2xl font-bold text-foreground">{leads.length}</p>
           </div>

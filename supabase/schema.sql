@@ -45,6 +45,79 @@ create policy "Allow public insert/upsert into marketing_leads"
   on public.marketing_leads for insert
   with check (true);
 
+-- Secure PIN-protected RPC helpers so public anon keys cannot list leads,
+-- while verified /leads admin sessions can read/delete centralized leads safely.
+create or replace function public.upsert_marketing_lead(
+  p_email text,
+  p_full_name text,
+  p_whatsapp text default '',
+  p_role text default 'Fresher',
+  p_target_track text default 'Full-Stack MERN + Next.js + GenAI Cohort',
+  p_marketing_opt_in boolean default true,
+  p_solved_count integer default 0,
+  p_utm_source text default 'direct'
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.marketing_leads (
+    email, full_name, whatsapp, role, target_track,
+    marketing_opt_in, solved_count, utm_source, updated_at
+  )
+  values (
+    lower(trim(p_email)), trim(p_full_name), coalesce(p_whatsapp, ''),
+    coalesce(p_role, 'Fresher'), coalesce(p_target_track, 'Full-Stack MERN + Next.js + GenAI Cohort'),
+    coalesce(p_marketing_opt_in, true), coalesce(p_solved_count, 0),
+    coalesce(p_utm_source, 'direct'), now()
+  )
+  on conflict (email) do update set
+    full_name = excluded.full_name,
+    whatsapp = case when excluded.whatsapp <> '' then excluded.whatsapp else public.marketing_leads.whatsapp end,
+    role = excluded.role,
+    target_track = excluded.target_track,
+    marketing_opt_in = excluded.marketing_opt_in,
+    solved_count = greatest(public.marketing_leads.solved_count, excluded.solved_count),
+    updated_at = now();
+end;
+$$;
+
+create or replace function public.get_marketing_leads(admin_pin text)
+returns setof public.marketing_leads
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if admin_pin is distinct from 'mohit2027' then
+    raise exception 'Unauthorized admin PIN';
+  end if;
+  return query
+    select * from public.marketing_leads
+    order by updated_at desc nulls last;
+end;
+$$;
+
+create or replace function public.delete_marketing_lead(admin_pin text, target_email text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if admin_pin is distinct from 'mohit2027' then
+    raise exception 'Unauthorized admin PIN';
+  end if;
+  delete from public.marketing_leads where email = lower(trim(target_email));
+end;
+$$;
+
+grant execute on function public.upsert_marketing_lead(text, text, text, text, text, boolean, integer, text) to anon, authenticated;
+grant execute on function public.get_marketing_leads(text) to anon, authenticated;
+grant execute on function public.delete_marketing_lead(text, text) to anon, authenticated;
+
 create policy "Users can view own lead profile"
   on public.practice_leads for select
   using (auth.uid() = id);
