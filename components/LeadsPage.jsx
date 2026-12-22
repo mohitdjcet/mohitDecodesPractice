@@ -11,6 +11,7 @@ import {
   FiTrash2,
   FiDatabase,
   FiLock,
+  FiRefreshCw,
   FiUnlock,
 } from "react-icons/fi";
 import Navbar from "@/components/Navbar";
@@ -21,6 +22,7 @@ import {
   fetchCloudLeadsWithPin,
   loadLocalLeads,
   loadPracticeState,
+  saveLocalLeadsSnapshot,
 } from "@/lib/practiceStore";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 
@@ -43,21 +45,20 @@ export default function LeadsPage() {
   const [showSetupGuide, setShowSetupGuide] = useState(false);
 
   async function refreshLeads(pinValue) {
-    const localList = loadLocalLeads();
-    setLeads(localList);
-    if (!isSupabaseConfigured || !pinValue) return;
+    if (!isSupabaseConfigured || !pinValue) {
+      setLeads(loadLocalLeads());
+      return;
+    }
     setLoadingCloud(true);
     try {
       const cloudList = await fetchCloudLeadsWithPin(pinValue);
-      const merged = [];
-      const seen = new Set();
-      for (const item of [...cloudList, ...localList]) {
-        const key = String(item.email || "").toLowerCase();
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        merged.push(item);
+      if (Array.isArray(cloudList)) {
+        // Cloud database is source of truth when Supabase is connected
+        setLeads(cloudList);
+        saveLocalLeadsSnapshot(cloudList);
+      } else {
+        setLeads(loadLocalLeads());
       }
-      setLeads(merged);
     } finally {
       setLoadingCloud(false);
     }
@@ -228,6 +229,16 @@ export default function LeadsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => refreshLeads(ADMIN_PASSCODE)}
+              disabled={loadingCloud}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-foreground hover:bg-surface-hover disabled:opacity-50 cursor-pointer"
+            >
+              <FiRefreshCw className={`h-4 w-4 text-emerald-500 ${loadingCloud ? "animate-spin" : ""}`} />
+              <span>{loadingCloud ? "Refreshing..." : "Refresh DB"}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowSetupGuide((s) => !s)}
