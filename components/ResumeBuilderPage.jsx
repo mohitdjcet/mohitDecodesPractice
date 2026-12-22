@@ -31,6 +31,7 @@ import ResumePreviewSheet from "@/components/ResumePreviewSheet";
 import {
   DEFAULT_PRACTICE_STATE,
   loadPracticeState,
+  savePracticeState,
   syncCloudProgressIfLoggedIn,
 } from "@/lib/practiceStore";
 import {
@@ -313,6 +314,57 @@ function TemplateCardThumb({ templateId, accentHex = "#2d8a8a", heightClass = "h
   );
 }
 
+const JD_TECH_KEYWORDS = [
+  "React",
+  "Next.js",
+  "TypeScript",
+  "JavaScript",
+  "Node.js",
+  "Express",
+  "Python",
+  "Django",
+  "FastAPI",
+  "Java",
+  "Spring Boot",
+  "SQL",
+  "PostgreSQL",
+  "MongoDB",
+  "Redis",
+  "Docker",
+  "Kubernetes",
+  "AWS",
+  "Cloudflare",
+  "GraphQL",
+  "REST",
+  "Tailwind",
+  "Redux",
+  "CI/CD",
+  "Git",
+  "Microservices",
+  "System Design",
+  "Playwright",
+  "GenAI",
+  "LLM",
+  "RAG",
+  "Linux",
+];
+
+function evaluateJdKeywordMatch(jdText, resumeObj) {
+  const rawJd = String(jdText || "").trim();
+  if (!rawJd) return null;
+  const jdLower = rawJd.toLowerCase();
+  const resumeBlob = JSON.stringify(resumeObj || {}).toLowerCase();
+  const detected = JD_TECH_KEYWORDS.filter((kw) => jdLower.includes(kw.toLowerCase()));
+  if (detected.length === 0) return { score: 0, matched: [], missing: [] };
+  const matched = detected.filter((kw) => resumeBlob.includes(kw.toLowerCase()));
+  const missing = detected.filter((kw) => !resumeBlob.includes(kw.toLowerCase()));
+  return {
+    score: Math.round((matched.length / detected.length) * 100),
+    matched,
+    missing,
+  };
+}
+
 export default function ResumeBuilderPage() {
   const [practiceState, setPracticeState] = useState(DEFAULT_PRACTICE_STATE);
   const [resume, setResume] = useState(SAMPLE_PRESETS.fullstack);
@@ -326,6 +378,7 @@ export default function ResumeBuilderPage() {
   const [sampleCategory, setSampleCategory] = useState("all"); // all | free | fresher | experienced
   const [sampleTemplateFilter, setSampleTemplateFilter] = useState("all");
   const [activeSampleId, setActiveSampleId] = useState("free-fullstack");
+  const [targetJdText, setTargetJdText] = useState("");
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -334,18 +387,29 @@ export default function ResumeBuilderPage() {
       const local = loadPracticeState();
       if (!active) return;
       setPracticeState(local);
+      let hasLocalResume = false;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed?.resume) setResume(parsed.resume);
+          if (parsed?.resume) {
+            setResume(parsed.resume);
+            hasLocalResume = true;
+          }
           if (parsed?.prefs) setPrefs({ ...DEFAULT_PREFS, ...parsed.prefs });
         }
       } catch {
         // ignore storage errors
       }
       const synced = await syncCloudProgressIfLoggedIn(local);
-      if (active) setPracticeState(synced);
+      if (!active) return;
+      setPracticeState(synced);
+      if (!hasLocalResume && Array.isArray(synced?.resumesJson) && synced.resumesJson[0]?.resume) {
+        setResume(synced.resumesJson[0].resume);
+        if (synced.resumesJson[0].prefs) {
+          setPrefs({ ...DEFAULT_PREFS, ...synced.resumesJson[0].prefs });
+        }
+      }
     }
     init();
     return () => {
@@ -361,6 +425,22 @@ export default function ResumeBuilderPage() {
         STORAGE_KEY,
         JSON.stringify({ resume: nextResume, prefs: nextPrefs })
       );
+      if (practiceState?.leadProfile) {
+        const nextState = {
+          ...practiceState,
+          resumesJson: [
+            {
+              id: "primary",
+              name: nextResume?.personal?.fullName || "Primary Resume",
+              resume: nextResume,
+              prefs: nextPrefs,
+              updatedAt: new Date().toISOString(),
+            },
+          ],
+        };
+        setPracticeState(nextState);
+        savePracticeState(nextState);
+      }
     } catch {
       // ignore storage quota errors
     }
@@ -446,6 +526,7 @@ export default function ResumeBuilderPage() {
   }
 
   const ats = useMemo(() => evaluateAtsReadiness(resume), [resume]);
+  const jdMatch = useMemo(() => evaluateJdKeywordMatch(targetJdText, resume), [targetJdText, resume]);
   const isUnlocked = Boolean(practiceState.leadProfile);
 
   const sampleCounts = useMemo(() => {
@@ -1631,6 +1712,95 @@ export default function ResumeBuilderPage() {
                       </span>
                     </div>
                   ))}
+                </div>
+
+                {/* JOB DESCRIPTION KEYWORD MATCHER */}
+                <div className="rounded-2xl border border-border bg-surface-muted/60 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground">
+                        Job Description (JD) Keyword Matcher
+                      </h3>
+                      <p className="text-[11px] text-muted">
+                        Paste any target role JD to spot missing ATS skills instantly.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTargetJdText(
+                          "Looking for a Full-Stack Engineer proficient in React, Next.js, TypeScript, Node.js, PostgreSQL, Redis, Docker, CI/CD, System Design, and GenAI / LLM integration."
+                        )
+                      }
+                      className="rounded-lg border border-violet-500/35 bg-violet-500/10 px-2.5 py-1 text-[11px] font-semibold text-violet-600 dark:text-violet-300 hover:bg-violet-500/20 cursor-pointer"
+                    >
+                      Load Sample JD
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    value={targetJdText}
+                    onChange={(e) => setTargetJdText(e.target.value)}
+                    placeholder="Paste job requirements (e.g. React, TypeScript, Python, AWS, Docker, PostgreSQL, Redis)..."
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-violet-500 focus:outline-none"
+                  />
+
+                  {jdMatch && (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="text-muted">JD Keyword Match</span>
+                        <span
+                          className={
+                            jdMatch.score >= 75
+                              ? "text-emerald-500"
+                              : jdMatch.score >= 45
+                                ? "text-amber-500"
+                                : "text-rose-500"
+                          }
+                        >
+                          {jdMatch.score}% ({jdMatch.matched.length} /{" "}
+                          {jdMatch.matched.length + jdMatch.missing.length})
+                        </span>
+                      </div>
+
+                      {jdMatch.matched.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {jdMatch.matched.map((kw) => (
+                            <span
+                              key={kw}
+                              className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300"
+                            >
+                              ✓ {kw}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {jdMatch.missing.length > 0 && (
+                        <div className="space-y-1">
+                          <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                            Missing Skills (click to add to Tools/Skills):
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {jdMatch.missing.map((kw) => (
+                              <button
+                                key={kw}
+                                type="button"
+                                onClick={() => {
+                                  const prevTools = (resume?.skills?.tools || "").trim();
+                                  updateSkill("tools", prevTools ? `${prevTools}, ${kw}` : kw);
+                                }}
+                                className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                              >
+                                + {kw}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

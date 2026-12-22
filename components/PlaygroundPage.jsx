@@ -442,6 +442,33 @@ export default function PlaygroundPage() {
     setMobileSection("editor");
   }
 
+  function handleLoadSqlInterviewDb() {
+    const sqlInterviewScript = `-- Pre-seeded Interview Database (Departments, Employees & Orders)
+CREATE TABLE departments (dept_id INTEGER PRIMARY KEY, dept_name TEXT, budget INTEGER);
+CREATE TABLE employees (emp_id INTEGER PRIMARY KEY, name TEXT, dept_id INTEGER, salary INTEGER, joined_year INTEGER);
+CREATE TABLE orders (order_id INTEGER PRIMARY KEY, emp_id INTEGER, amount INTEGER, status TEXT);
+
+INSERT INTO departments VALUES (1, 'Platform Engineering', 900000), (2, 'AI & Data', 1200000), (3, 'Product Growth', 650000);
+INSERT INTO employees VALUES
+  (101, 'Aarav', 1, 2400000, 2023),
+  (102, 'Diya', 1, 3100000, 2021),
+  (103, 'Kabir', 2, 3600000, 2022),
+  (104, 'Meera', 2, 2800000, 2024),
+  (105, 'Rohan', 3, 1900000, 2023);
+INSERT INTO orders VALUES (1, 101, 45000, 'paid'), (2, 102, 82000, 'paid'), (3, 103, 96000, 'paid'), (4, 104, 31000, 'refund');
+
+-- Sample Interview Query: Top earner & paid revenue per department
+SELECT d.dept_name, COUNT(e.emp_id) AS headcount, MAX(e.salary) AS top_salary, COALESCE(SUM(CASE WHEN o.status = 'paid' THEN o.amount END), 0) AS paid_revenue
+FROM departments d
+LEFT JOIN employees e ON e.dept_id = d.dept_id
+LEFT JOIN orders o ON o.emp_id = e.emp_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY top_salary DESC;`;
+    updateActiveFileCode(sqlInterviewScript);
+    setPreviewTab("console");
+    setMobileSection("editor");
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-background w-full max-w-full overflow-x-clip">
       <Navbar
@@ -530,8 +557,20 @@ export default function PlaygroundPage() {
               className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-muted px-2.5 py-1.5 text-xs font-semibold text-muted hover:text-foreground cursor-pointer"
             >
               <FiShare2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Share</span>
+              <span className="hidden sm:inline">{shareToast ? "Copied!" : "Share"}</span>
             </button>
+
+            {template.id === "sql" && (
+              <button
+                type="button"
+                onClick={handleLoadSqlInterviewDb}
+                title="Load pre-seeded Departments, Employees & Orders SQL Interview Schema"
+                className="inline-flex items-center gap-1 rounded-xl border border-sky-500/35 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-300 hover:bg-sky-500/20 cursor-pointer"
+              >
+                <FiZap className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Interview DB</span>
+              </button>
+            )}
 
             <button
               type="button"

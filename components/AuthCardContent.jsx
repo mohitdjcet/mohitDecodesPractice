@@ -31,6 +31,7 @@ import {
   signOutAccount,
   syncCloudProgressIfLoggedIn,
   updateAccountPassword,
+  updateWhatsAppForLead,
   verifyEmailOtpCode,
 } from "@/lib/practiceStore";
 
@@ -89,6 +90,7 @@ export default function AuthCardContent({
   const [otpCode, setOtpCode] = useState("");
   const [resetEmail, setResetEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [quickWhatsapp, setQuickWhatsapp] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
 
@@ -378,6 +380,26 @@ export default function AuthCardContent({
     }
   }
 
+  async function handleQuickWhatsappSave(e) {
+    e.preventDefault();
+    setErrorMsg("");
+    setInfoMsg("");
+    setSaving(true);
+    try {
+      const nextState = await updateWhatsAppForLead({
+        whatsapp: quickWhatsapp,
+        state: practiceState,
+      });
+      setQuickWhatsapp("");
+      setInfoMsg("WhatsApp saved cleanly!");
+      onAuthComplete(nextState);
+    } catch (err) {
+      setErrorMsg(err?.message || "Could not save WhatsApp number.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (existingProfile && mode !== "update-password") {
     return (
       <div className="space-y-4">
@@ -411,6 +433,41 @@ export default function AuthCardContent({
             </span>
           </div>
         </div>
+
+        {!existingProfile.whatsapp && (
+          <form
+            onSubmit={handleQuickWhatsappSave}
+            className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3.5 space-y-2.5"
+          >
+            <p className="text-xs font-semibold text-foreground">
+              Add WhatsApp for Free Interview PDFs & Cohort Alerts
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="tel"
+                required
+                value={quickWhatsapp}
+                onChange={(e) => setQuickWhatsapp(e.target.value)}
+                placeholder="+91 98XXXXXXXX"
+                className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-violet-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={saving}
+                className="shrink-0 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-violet-500 disabled:opacity-50 cursor-pointer"
+              >
+                {saving ? "Saving..." : "Save"}
+              </button>
+            </div>
+            {errorMsg && <p className="text-[11px] font-medium text-red-500">{errorMsg}</p>}
+          </form>
+        )}
+
+        {infoMsg && (
+          <p className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs font-medium text-emerald-500">
+            {infoMsg}
+          </p>
+        )}
 
         {!isModal && (
           <Link

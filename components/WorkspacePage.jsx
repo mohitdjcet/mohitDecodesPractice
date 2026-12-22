@@ -84,6 +84,7 @@ export default function WorkspacePage() {
   const [rightBottomTab, setRightBottomTab] = useState("tests"); // preview | tests | console
   const [mobileSection, setMobileSection] = useState("problem"); // problem | code | output
   const [focusMode, setFocusMode] = useState(false);
+  const [interviewMode, setInterviewMode] = useState(false);
 
   // Editable code states
   const [jsCode, setJsCode] = useState("");
@@ -639,6 +640,32 @@ export default function WorkspacePage() {
               <span className="hidden xs:inline sm:inline">Catalog</span>
             </Link>
 
+              <button
+                type="button"
+                onClick={() => {
+                  setInterviewMode((prev) => {
+                    const next = !prev;
+                    if (next && (leftTab === "hints" || leftTab === "solution")) {
+                      setLeftTab("problem");
+                    }
+                    if (next) {
+                      setElapsedSec(0);
+                      setTimerRunning(true);
+                    }
+                    return next;
+                  });
+                }}
+                title="Toggle Mock Interview Mode (locks Hints & Reference Solution)"
+                className={`hidden sm:inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  interviewMode
+                    ? "border-rose-500/45 bg-rose-500/15 text-rose-500"
+                    : "border-border bg-surface-muted text-muted hover:text-foreground"
+                }`}
+              >
+                <FiLock className="h-3 w-3" />
+                <span>{interviewMode ? "Mock Mode ON" : "Mock Mode"}</span>
+              </button>
+
             {problem && (
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-mono text-xs font-bold text-muted shrink-0">
@@ -686,6 +713,32 @@ export default function WorkspacePage() {
                 <FiRotateCcw className="h-3 w-3" />
               </button>
             </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setInterviewMode((prev) => {
+                    const next = !prev;
+                    if (next && (leftTab === "hints" || leftTab === "solution")) {
+                      setLeftTab("problem");
+                    }
+                    if (next) {
+                      setElapsedSec(0);
+                      setTimerRunning(true);
+                    }
+                    return next;
+                  });
+                }}
+                title="Toggle Mock Interview Mode (locks Hints & Reference Solution)"
+                className={`hidden sm:inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  interviewMode
+                    ? "border-rose-500/45 bg-rose-500/15 text-rose-500"
+                    : "border-border bg-surface-muted text-muted hover:text-foreground"
+                }`}
+              >
+                <FiLock className="h-3 w-3" />
+                <span>{interviewMode ? "Mock Mode ON" : "Mock Mode"}</span>
+              </button>
 
             {problem && (
               <button
@@ -971,64 +1024,82 @@ export default function WorkspacePage() {
                 )}
 
                 {leftTab === "hints" && (
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-foreground">Step-by-Step Hints</h3>
-                    {(problem.hints || []).map((hint, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-xl border border-border bg-surface-muted p-3.5 text-sm text-foreground"
-                      >
-                        <span className="font-bold text-violet-500 mr-2">
-                          Hint {idx + 1}:
-                        </span>
-                        {hint}
-                      </div>
-                    ))}
-                  </div>
+                  interviewMode ? (
+                    <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs sm:text-sm text-foreground space-y-2">
+                      <p className="font-bold text-rose-500">Mock Interview Mode Active</p>
+                      <p className="text-muted">
+                        Hints are locked while practicing in timed Mock Mode. Switch off Mock Mode above if you want guidance.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-bold text-foreground">Step-by-Step Hints</h3>
+                      {(problem.hints || []).map((hint, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-xl border border-border bg-surface-muted p-3.5 text-sm text-foreground"
+                        >
+                          <span className="font-bold text-violet-500 mr-2">
+                            Hint {idx + 1}:
+                          </span>
+                          {hint}
+                        </div>
+                      ))}
+                    </div>
+                  )
                 )}
 
                 {leftTab === "solution" && (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-foreground">
-                        Reference Solution
-                      </h3>
-                      {problem.type !== "mcq" && (
-                        <button
-                          type="button"
-                          onClick={loadSolutionIntoEditor}
-                          className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
-                        >
-                          Load Into Editor
-                        </button>
+                  interviewMode ? (
+                    <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs sm:text-sm text-foreground space-y-2">
+                      <p className="font-bold text-rose-500">Reference Solution Locked</p>
+                      <p className="text-muted">
+                        Disable Mock Mode in the top bar once you finish attempting this challenge.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-foreground">
+                          Reference Solution
+                        </h3>
+                        {problem.type !== "mcq" && (
+                          <button
+                            type="button"
+                            onClick={loadSolutionIntoEditor}
+                            className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+                          >
+                            Load Into Editor
+                          </button>
+                        )}
+                      </div>
+
+                      {problem.type === "mcq" ? (
+                        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2 text-sm">
+                          <p className="font-bold text-emerald-500">
+                            Correct Answer: Option{" "}
+                            {String.fromCharCode(65 + problem.correctIndex)}
+                          </p>
+                          <p className="text-foreground">{problem.explanation}</p>
+                        </div>
+                      ) : problem.type === "react" || problem.type === "html-css" ? (
+                        Object.entries(problem.solutionFiles || {}).map(([fname, code]) => (
+                          <div key={fname} className="space-y-1.5">
+                            <p className="font-mono text-xs font-semibold text-muted">
+                              {fname}
+                            </p>
+                            <pre className="overflow-x-auto rounded-xl border border-border bg-surface-muted p-3 font-mono text-xs text-foreground">
+                              {code}
+                            </pre>
+                          </div>
+                        ))
+                      ) : (
+                        <pre className="overflow-x-auto rounded-xl border border-border bg-surface-muted p-4 font-mono text-xs text-foreground">
+                          {problem.solutionCode}
+                        </pre>
                       )}
                     </div>
-
-                    {problem.type === "mcq" ? (
-                      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2 text-sm">
-                        <p className="font-bold text-emerald-500">
-                          Correct Answer: Option{" "}
-                          {String.fromCharCode(65 + problem.correctIndex)}
-                        </p>
-                        <p className="text-foreground">{problem.explanation}</p>
-                      </div>
-                    ) : problem.type === "react" || problem.type === "html-css" ? (
-                      Object.entries(problem.solutionFiles || {}).map(([fname, code]) => (
-                        <div key={fname} className="space-y-1.5">
-                          <p className="font-mono text-xs font-semibold text-muted">
-                            {fname}
-                          </p>
-                          <pre className="overflow-x-auto rounded-xl border border-border bg-surface-muted p-3 font-mono text-xs text-foreground">
-                            {code}
-                          </pre>
-                        </div>
-                      ))
-                    ) : (
-                      <pre className="overflow-x-auto rounded-xl border border-border bg-surface-muted p-4 font-mono text-xs text-foreground">
-                        {problem.solutionCode}
-                      </pre>
-                    )}
-                  </div>
+                  )
                 )}
 
                 {leftTab === "notes" && (

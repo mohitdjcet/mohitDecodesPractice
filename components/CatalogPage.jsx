@@ -41,6 +41,7 @@ import {
   requiresLoginGate,
   savePracticeState,
   syncCloudProgressIfLoggedIn,
+  updateWhatsAppForLead,
 } from "@/lib/practiceStore";
 import {
   STUDY_PLANS,
@@ -85,6 +86,10 @@ export default function CatalogPage() {
   const [loading, setLoading] = useState(true);
   const [practiceState, setPracticeState] = useState(DEFAULT_PRACTICE_STATE);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [quickWhatsapp, setQuickWhatsapp] = useState("");
+  const [savingWhatsapp, setSavingWhatsapp] = useState(false);
+  const [whatsappDismissed, setWhatsappDismissed] = useState(false);
+  const [whatsappError, setWhatsappError] = useState("");
 
   const [track, setTrack] = useState("all");
   const [studyPlan, setStudyPlan] = useState("all");
@@ -437,22 +442,90 @@ export default function CatalogPage() {
                 })}
               </div>
 
-              {/* Streak Summary */}
-              <div className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2 text-xs">
+              {/* Streak Summary + LinkedIn Milestone Share */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 text-muted font-medium">
                   <FiTrendingUp className="h-3.5 w-3.5 text-amber-500" />
                   <span>
-                    Streak: <strong className="text-foreground">{streakStats.currentStreak}d</strong>
+                    Streak: <strong className="text-foreground">{streakStats.currentStreak}d</strong> ·
+                    Best: <strong className="text-foreground">{streakStats.longestStreak}d</strong>
                   </span>
                 </span>
-                <span className="text-muted">
-                  Best: <strong className="text-foreground">{streakStats.longestStreak}d</strong> ·{" "}
-                  Active: <strong className="text-foreground">{streakStats.activeDaysCount}d</strong>
-                </span>
+                <a
+                  href={`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(
+                    `Practicing engineering interviews on MohitDecodes Practice Lab — ${solvedCount} problems solved with a ${streakStats.currentStreak}-day streak! Try free at https://practice.mohitdecodes.in`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-violet-500 hover:underline"
+                >
+                  Share on LinkedIn →
+                </a>
               </div>
             </div>
           </div>
         </section>
+
+        {/* Optional 1-Tap WhatsApp Completion Strip for Google OAuth users */}
+        {practiceState.leadProfile &&
+          !practiceState.leadProfile.whatsapp &&
+          !whatsappDismissed && (
+            <section className="mt-4 rounded-2xl border border-violet-500/35 bg-gradient-to-r from-violet-500/10 via-surface to-indigo-500/10 p-3.5 sm:p-4">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setWhatsappError("");
+                  setSavingWhatsapp(true);
+                  try {
+                    const updated = await updateWhatsAppForLead({
+                      whatsapp: quickWhatsapp,
+                      state: practiceState,
+                    });
+                    setPracticeState(updated);
+                    setQuickWhatsapp("");
+                  } catch (err) {
+                    setWhatsappError(err?.message || "Invalid WhatsApp number.");
+                  } finally {
+                    setSavingWhatsapp(false);
+                  }
+                }}
+                className="flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-foreground">
+                    Welcome, {practiceState.leadProfile.fullName}! Add WhatsApp for Free Interview Sheets &amp; Cohort Alerts
+                  </p>
+                  {whatsappError && (
+                    <p className="text-[11px] font-medium text-rose-500 mt-0.5">{whatsappError}</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="tel"
+                    required
+                    value={quickWhatsapp}
+                    onChange={(e) => setQuickWhatsapp(e.target.value)}
+                    placeholder="+91 98XXXXXXXX"
+                    className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-violet-500 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingWhatsapp}
+                    className="rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-violet-500 disabled:opacity-50 cursor-pointer"
+                  >
+                    {savingWhatsapp ? "Saving..." : "Save WhatsApp"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWhatsappDismissed(true)}
+                    className="text-xs font-semibold text-muted hover:text-foreground px-2 py-1 cursor-pointer"
+                  >
+                    Skip
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
 
         {/* Daily Challenge & Curated Interview Study Sheets */}
         <section className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">

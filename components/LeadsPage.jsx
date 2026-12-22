@@ -122,6 +122,10 @@ export default function LeadsPage() {
   const optInCount = leads.filter(
     (l) => l.marketingOptIn ?? l.marketing_opt_in ?? false
   ).length;
+  const googleCount = leads.filter(
+    (l) => (l.authProvider || l.auth_provider) === "google"
+  ).length;
+  const whatsappCount = leads.filter((l) => Boolean((l.whatsapp || "").trim())).length;
 
   function handleDownloadJson() {
     const blob = new Blob([JSON.stringify(filtered, null, 2)], {
@@ -295,20 +299,31 @@ export default function LeadsPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex items-center gap-2 text-xs text-muted font-medium">
               <FiUsers className="h-4 w-4 text-violet-500" />
-              <span>{loadingCloud ? "Syncing Cloud Leads..." : "Captured Leads (Cloud + Local)"}</span>
+              <span>{loadingCloud ? "Syncing Cloud Leads..." : "Total Captured Leads"}</span>
             </div>
             <p className="mt-1 font-heading text-2xl font-bold text-foreground">{leads.length}</p>
           </div>
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex items-center gap-2 text-xs text-muted font-medium">
               <FiCheckCircle className="h-4 w-4 text-emerald-500" />
-              <span>Marketing Opt-In</span>
+              <span>WhatsApp / Opt-In</span>
             </div>
-            <p className="mt-1 font-heading text-2xl font-bold text-foreground">{optInCount}</p>
+            <p className="mt-1 font-heading text-2xl font-bold text-foreground">
+              {whatsappCount} <span className="text-sm font-normal text-muted">/ {optInCount}</span>
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface p-4">
+            <p className="text-xs text-muted font-medium">Google vs Email Signups</p>
+            <p className="mt-1 font-heading text-2xl font-bold text-foreground">
+              {googleCount}{" "}
+              <span className="text-sm font-normal text-muted">
+                Google · {Math.max(0, leads.length - googleCount)} Email
+              </span>
+            </p>
           </div>
           <div className="rounded-2xl border border-border bg-surface p-4">
             <p className="text-xs text-muted font-medium">Cloud Sync Status</p>
@@ -362,6 +377,7 @@ export default function LeadsPage() {
                     <th className="px-4 py-3 font-semibold">Status</th>
                     <th className="px-4 py-3 font-semibold">Target Track</th>
                     <th className="px-4 py-3 font-semibold">Solved</th>
+                    <th className="px-4 py-3 font-semibold">Auth / Origin</th>
                     <th className="px-4 py-3 font-semibold">Opt-In</th>
                     <th className="px-4 py-3 font-semibold text-right">Action</th>
                   </tr>
@@ -371,15 +387,31 @@ export default function LeadsPage() {
                     const name = lead.fullName || lead.full_name || "Learner";
                     const track = lead.targetTrack || lead.target_track || "-";
                     const solved = lead.solvedCount ?? lead.solved_count ?? 0;
+                    const provider = lead.authProvider || lead.auth_provider || "email";
+                    const unlockedFrom = lead.unlockedFrom || lead.unlocked_from || "/";
                     const optIn = lead.marketingOptIn ?? lead.marketing_opt_in ?? false;
                     return (
                       <tr key={`${lead.email}-${idx}`} className="hover:bg-surface-hover/40">
                         <td className="px-4 py-3 font-semibold text-foreground">{name}</td>
                         <td className="px-4 py-3 text-muted">{lead.email}</td>
-                        <td className="px-4 py-3 text-muted">{lead.whatsapp}</td>
+                        <td className="px-4 py-3 text-muted">{lead.whatsapp || "—"}</td>
                         <td className="px-4 py-3 text-foreground">{lead.role}</td>
                         <td className="px-4 py-3 text-muted">{track}</td>
                         <td className="px-4 py-3 font-mono text-foreground">{solved}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                provider === "google"
+                                  ? "bg-sky-500/15 text-sky-500"
+                                  : "bg-violet-500/15 text-violet-500"
+                              }`}
+                            >
+                              {provider}
+                            </span>
+                            <span className="text-[11px] font-mono text-muted">{unlockedFrom}</span>
+                          </div>
+                        </td>
                         <td className="px-4 py-3">
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${

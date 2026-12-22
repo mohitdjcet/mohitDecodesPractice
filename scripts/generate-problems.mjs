@@ -177,6 +177,29 @@ function main() {
     );
   }
 
+  // Generate sitemap.xml including core tabs + top 250 flagship SEO question pages
+  const coreUrls = [
+    { loc: "https://practice.mohitdecodes.in/", changefreq: "weekly", priority: "1.0" },
+    { loc: "https://practice.mohitdecodes.in/problem", changefreq: "weekly", priority: "0.9" },
+    { loc: "https://practice.mohitdecodes.in/playground", changefreq: "weekly", priority: "0.9" },
+    { loc: "https://practice.mohitdecodes.in/resume-builder", changefreq: "weekly", priority: "0.9" },
+    { loc: "https://practice.mohitdecodes.in/project-ideas", changefreq: "weekly", priority: "0.9" },
+    { loc: "https://practice.mohitdecodes.in/login", changefreq: "monthly", priority: "0.7" },
+    ...indexEntries.slice(0, 250).map((item) => ({
+      loc: `https://practice.mohitdecodes.in/questions/${item.slug}`,
+      changefreq: "monthly",
+      priority: "0.8",
+    })),
+  ];
+
+  const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${coreUrls
+    .map(
+      (u) =>
+        `  <url>\n    <loc>${u.loc}</loc>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+    )
+    .join("\n")}\n</urlset>\n`;
+  fs.writeFileSync(path.join(rootDir, "public", "sitemap.xml"), sitemapXml, "utf8");
+
   const byTrack = indexEntries.reduce((acc, item) => {
     acc[item.track] = (acc[item.track] || 0) + 1;
     return acc;

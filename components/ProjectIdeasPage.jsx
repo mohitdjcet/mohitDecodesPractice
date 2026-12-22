@@ -60,6 +60,9 @@ export default function ProjectIdeasPage() {
   const [selectedId, setSelectedId] = useState(PROJECT_IDEAS[0].id);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState("");
+  const [proofRepoInput, setProofRepoInput] = useState("");
+  const [proofDemoInput, setProofDemoInput] = useState("");
+  const [proofSavedMsg, setProofSavedMsg] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +149,43 @@ export default function ProjectIdeasPage() {
     const map = practiceState.projectMilestonesBySlug || {};
     return Array.isArray(map[activeProject.slug]) ? map[activeProject.slug] : [];
   }, [practiceState.projectMilestonesBySlug, activeProject.slug]);
+
+  const savedActiveProof = useMemo(
+    () => (practiceState.projectProofsBySlug || {})[activeProject.slug] || null,
+    [practiceState.projectProofsBySlug, activeProject.slug]
+  );
+
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      setProofRepoInput(savedActiveProof?.repoUrl || "");
+      setProofDemoInput(savedActiveProof?.demoUrl || "");
+      setProofSavedMsg("");
+    });
+  }, [activeProject.slug, savedActiveProof]);
+
+  function handleSaveProjectProof(e) {
+    e.preventDefault();
+    const repoUrl = proofRepoInput.trim();
+    const demoUrl = proofDemoInput.trim();
+    const nextState = {
+      ...practiceState,
+      projectProofsBySlug: {
+        ...(practiceState.projectProofsBySlug || {}),
+        [activeProject.slug]: {
+          repoUrl,
+          demoUrl,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    };
+    setPracticeState(nextState);
+    savePracticeState(nextState);
+    if (practiceState?.leadProfile) {
+      syncCloudProgressIfLoggedIn(nextState);
+    }
+    setProofSavedMsg("Build proof saved to your profile!");
+    setTimeout(() => setProofSavedMsg(""), 2500);
+  }
 
   const totalMilestonesCompleted = useMemo(() => {
     const map = practiceState.projectMilestonesBySlug || {};
@@ -895,6 +935,57 @@ export default function ProjectIdeasPage() {
                     })}
                   </div>
                 </div>
+
+                {/* Verified Project Proof (GitHub & Live URL) */}
+                <form
+                  onSubmit={handleSaveProjectProof}
+                  className="rounded-2xl border border-border bg-surface-muted/40 p-4 sm:p-5 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-foreground">
+                        Save Portfolio Build Proof (GitHub + Live Demo)
+                      </h3>
+                      <p className="text-xs text-muted">
+                        Attach your deployed project links to track shipped portfolio builds.
+                      </p>
+                    </div>
+                    {(savedActiveProof?.repoUrl || savedActiveProof?.demoUrl) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
+                        <FiCheckCircle className="h-3 w-3" />
+                        <span>Shipped</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="url"
+                      value={proofRepoInput}
+                      onChange={(e) => setProofRepoInput(e.target.value)}
+                      placeholder="https://github.com/username/project-repo"
+                      className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-violet-500 focus:outline-none"
+                    />
+                    <input
+                      type="url"
+                      value={proofDemoInput}
+                      onChange={(e) => setProofDemoInput(e.target.value)}
+                      placeholder="https://your-live-demo.pages.dev"
+                      className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-violet-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-violet-500 cursor-pointer"
+                    >
+                      <FiCheck className="h-3.5 w-3.5" />
+                      <span>Save Build Links</span>
+                    </button>
+                    {proofSavedMsg && (
+                      <span className="text-xs font-semibold text-emerald-500">{proofSavedMsg}</span>
+                    )}
+                  </div>
+                </form>
 
                 {/* Resume Bullet & Monetization */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
