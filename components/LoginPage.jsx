@@ -19,17 +19,26 @@ export default function LoginPage() {
   useEffect(() => {
     let active = true;
     async function init() {
+      const hasAuthCallback =
+        typeof window !== "undefined" &&
+        (window.location.hash.includes("md_google_id_token") ||
+          window.location.hash.includes("access_token") ||
+          window.location.search.includes("code="));
       const local = loadPracticeState();
       if (!active) return;
       setPracticeState(local);
       const synced = await syncCloudProgressIfLoggedIn(local);
-      if (active) setPracticeState(synced);
+      if (!active) return;
+      setPracticeState(synced);
+      if (hasAuthCallback && synced?.leadProfile) {
+        router.replace("/");
+      }
     }
     init();
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   function handleAuthComplete(nextState) {
     setPracticeState(nextState);
@@ -56,16 +65,18 @@ export default function LoginPage() {
             />
           </div>
 
-          <p className="text-center text-xs sm:text-sm text-muted">
-            Continue without signing in?{" "}
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 font-bold text-emerald-500 hover:underline"
-            >
-              <span>Explore</span>
-              <FiArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </p>
+          {!practiceState?.leadProfile && (
+            <p className="text-center text-xs sm:text-sm text-muted">
+              Continue without signing in?{" "}
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1 font-bold text-emerald-500 hover:underline"
+              >
+                <span>Explore</span>
+                <FiArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </p>
+          )}
         </div>
       </main>
     </div>

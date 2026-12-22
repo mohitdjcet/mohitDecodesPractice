@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   FiArrowRight,
   FiCheckCircle,
@@ -410,6 +411,16 @@ export default function AuthCardContent({
             </span>
           </div>
         </div>
+
+        {!isModal && (
+          <Link
+            href="/"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-2.5 px-4 text-xs sm:text-sm font-bold text-white shadow-md hover:opacity-95 transition-opacity"
+          >
+            <span>Go to Practice Lab Dashboard</span>
+            <FiArrowRight className="h-4 w-4" />
+          </Link>
+        )}
 
         <button
           type="button"
