@@ -1,0 +1,134 @@
+import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import "./globals.css";
+import { ThemeProvider } from "@/components/ThemeProvider";
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f7fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#07070c" },
+  ],
+};
+
+export const metadata = {
+  metadataBase: new URL("https://practice.mohitdecodes.in"),
+  title: {
+    default: "Mohit Decodes Practice Lab — 10,200+ JS, Python, Java, React & DSA Problems",
+    template: "%s | Mohit Decodes Practice Lab",
+  },
+  description:
+    "Practice 10,200+ real JavaScript, Python, Java, React machine coding, DSA, HTML/CSS & output interview problems in your browser with live tests. First 20 free with zero login.",
+  keywords: [
+    "JavaScript interview coding questions",
+    "Python coding interview practice",
+    "Java DSA coding practice",
+    "React machine coding practice",
+    "Frontend interview preparation",
+    "Mohit Decodes Practice Lab",
+  ],
+  authors: [{ name: "Mohit Kumar", url: "https://mohitdecodes.in" }],
+  creator: "Mohit Decodes",
+  publisher: "Mohit Decodes",
+  alternates: {
+    canonical: "/",
+  },
+  manifest: "/manifest.webmanifest",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
+  },
+  openGraph: {
+    title: "Mohit Decodes Practice Lab — 10,200+ Interview Challenges",
+    description:
+      "Solve 10,200+ JavaScript, Python, Java, DSA, React UI, HTML/CSS & Output challenges in-browser. First 20 completely free with zero login.",
+    url: "https://practice.mohitdecodes.in",
+    type: "website",
+    siteName: "Mohit Decodes Practice Lab",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mohit Decodes Practice Lab — 10,200+ Interview Challenges",
+    description:
+      "Practice JavaScript, Python, Java, DSA, React UI & Frontend Machine Coding in your browser.",
+  },
+};
+
+const jsonLdSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://practice.mohitdecodes.in/#website",
+      name: "Mohit Decodes Practice Lab",
+      url: "https://practice.mohitdecodes.in/",
+      description:
+        "Browser-based coding interview lab with 10,200+ JavaScript, Python, Java, DSA, React UI, HTML/CSS and Output prediction problems.",
+      publisher: {
+        "@type": "Organization",
+        name: "Mohit Decodes",
+        url: "https://mohitdecodes.in",
+      },
+    },
+    {
+      "@type": "LearningResource",
+      "@id": "https://practice.mohitdecodes.in/#lab",
+      name: "10,200+ JavaScript, Python, Java, React & DSA Interview Problems",
+      educationalUse: "Practice",
+      interactivityType: "active",
+      isAccessibleForFree: true,
+      learningResourceType: "Interactive Coding Workspace",
+      provider: {
+        "@type": "Person",
+        name: "Mohit Kumar",
+        url: "https://mohitdecodes.in",
+      },
+    },
+  ],
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html
+      lang="en"
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetBrainsMono.variable}`}
+    >
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}
+        />
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  );
+}

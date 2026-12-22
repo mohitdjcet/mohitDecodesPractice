@@ -1,0 +1,17 @@
+{
+  "name": "Mohit Decodes Practice Lab",
+  "short_name": "MD Lab",
+  "description": "Practice 5,100+ JavaScript, DSA, React UI, HTML/CSS and Output interview questions in your browser. First 20 free without login.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070c",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
