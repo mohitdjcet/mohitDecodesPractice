@@ -1,6 +1,7 @@
 node_modules
 .next
 out
+.wrangler
 .env*.local
 .DS_Store
 *.log
