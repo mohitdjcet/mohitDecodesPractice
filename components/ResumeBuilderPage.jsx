@@ -1832,6 +1832,43 @@ export default function ResumeBuilderPage() {
         </section>
       </div>
 
+      {/* Editorial ATS Resume Optimization Guide (Hidden when printing A4 PDF) */}
+      <section className="no-print mx-auto w-full max-w-[1600px] border-t border-border bg-background px-4 sm:px-6 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs sm:text-sm text-muted">
+          <div className="space-y-2">
+            <h2 className="font-heading text-sm font-bold text-foreground">
+              How ATS Resume Parsing Works
+            </h2>
+            <p className="leading-relaxed">
+              Applicant Tracking Systems extract plain-text keywords, section headings, job titles,
+              and quantified metrics from PDF resumes. Our 8 NovoResume-style layouts maintain clean
+              DOM text order without hidden graphics or text boxes.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-heading text-sm font-bold text-foreground">
+              Writing Quantified Engineering Bullets
+            </h2>
+            <p className="leading-relaxed">
+              Follow the XYZ formula: <em>Accomplished X, measured by Y, by building Z</em>.
+              Include concrete numbers like latency reductions (<code className="text-foreground">42%</code>),
+              traffic scale (<code className="text-foreground">100K+ users</code>), and test coverage
+              instead of vague task summaries.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-heading text-sm font-bold text-foreground">
+              Match Your Target Job Description
+            </h2>
+            <p className="leading-relaxed">
+              Open the <strong className="text-foreground">ATS Score</strong> tab and paste any job
+              description into the JD Keyword Matcher to identify missing technical keywords and add
+              relevant tools cleanly before exporting your crisp A4 PDF.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <LeadAuthModal
         isOpen={authModalOpen}
         onClose={() => {

@@ -1098,7 +1098,10 @@ ORDER BY top_salary DESC;`;
       </div>
 
       {/* OneCompiler-Style Micro IDE Status Bar */}
-      <footer className="border-t border-border bg-surface px-3 sm:px-6 py-1.5 text-[11px] text-muted flex flex-wrap items-center justify-between gap-2">
+      <div
+        role="status"
+        className="border-t border-border bg-surface px-3 sm:px-6 py-1.5 text-[11px] text-muted flex flex-wrap items-center justify-between gap-2"
+      >
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
             <FiCheckCircle className="h-3 w-3" />
@@ -1122,7 +1125,43 @@ ORDER BY top_salary DESC;`;
             <span>Wiki</span>
           </button>
         </div>
-      </footer>
+      </div>
+
+      {/* Educational Reference & Runtimes Overview */}
+      <section className="mx-auto w-full max-w-[1600px] border-t border-border bg-background px-4 sm:px-6 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs sm:text-sm text-muted">
+          <div className="space-y-2">
+            <h2 className="font-heading text-sm font-bold text-foreground">
+              17 Browser &amp; Cloud Languages
+            </h2>
+            <p className="leading-relaxed">
+              Prototype full React 19, TypeScript, Tailwind CSS, Vue 3, and Alpine.js UIs with live
+              mobile/desktop preview, or run JavaScript, Python 3 (Pyodide WASM), SQLite 3 (SQL.js),
+              Lua, C, C++, Java 22, Go, Rust, and PHP with standard input support.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-heading text-sm font-bold text-foreground">
+              Multi-File Components &amp; SQL Interview DB
+            </h2>
+            <p className="leading-relaxed">
+              Create helper files like <code className="text-foreground">Card.jsx</code> in the file
+              panel and import them directly inside React/TSX projects, or switch to SQL and load
+              the pre-seeded Departments, Employees &amp; Orders interview schema in one click.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-heading text-sm font-bold text-foreground">
+              Keyboard Shortcuts &amp; Instant Sharing
+            </h2>
+            <p className="leading-relaxed">
+              Press <strong className="text-foreground">Cmd/Ctrl + Enter</strong> anytime to execute
+              your active script, auto-format code with one click, and copy a self-contained share
+              link to collaborate with peers or mentors.
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* OneCompiler-Style Categorized Language Picker Modal */}
       {langModalOpen && (

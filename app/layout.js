@@ -31,8 +31,11 @@ export const viewport = {
   ],
 };
 
+const adsenseClient = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "").trim();
+
 export const metadata = {
   metadataBase: new URL("https://practice.mohitdecodes.in"),
+  ...(adsenseClient ? { other: { "google-adsense-account": adsenseClient } } : {}),
   title: {
     default: "Mohit Decodes Practice Lab — 10,200+ JS, Python, Java, React & DSA Problems",
     template: "%s | Mohit Decodes Practice Lab",

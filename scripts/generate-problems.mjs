@@ -184,7 +184,6 @@ function main() {
     { loc: "https://practice.mohitdecodes.in/playground", changefreq: "weekly", priority: "0.9" },
     { loc: "https://practice.mohitdecodes.in/resume-builder", changefreq: "weekly", priority: "0.9" },
     { loc: "https://practice.mohitdecodes.in/project-ideas", changefreq: "weekly", priority: "0.9" },
-    { loc: "https://practice.mohitdecodes.in/login", changefreq: "monthly", priority: "0.7" },
     ...indexEntries.slice(0, 250).map((item) => ({
       loc: `https://practice.mohitdecodes.in/questions/${item.slug}`,
       changefreq: "monthly",
