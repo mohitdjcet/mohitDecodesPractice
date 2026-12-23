@@ -78,12 +78,21 @@ export const metadata = {
     url: "https://practice.mohitdecodes.in",
     type: "website",
     siteName: "Mohit Decodes Practice Lab",
+    images: [
+      {
+        url: "/images/og-practice-lab.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Mohit Decodes Practice Lab — 10,200+ Coding Challenges, 17-Language IDE, ATS Resume & 108 Projects",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Mohit Decodes Practice Lab — 10,200+ Interview Challenges",
     description:
       "Practice JavaScript, Python, Java, DSA, React UI & Frontend Machine Coding in your browser.",
+    images: ["/images/og-practice-lab.jpg"],
   },
 };
 

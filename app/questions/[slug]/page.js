@@ -45,6 +45,20 @@ export async function generateMetadata({ params }) {
       description: problem.summary,
       url: `https://practice.mohitdecodes.in/questions/${problem.slug}`,
       type: "article",
+      images: [
+        {
+          url: "/images/og-practice-lab.jpg",
+          width: 1200,
+          height: 630,
+          alt: `${problem.title} — Mohit Decodes Practice Lab`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${problem.title} | Mohit Decodes Practice Lab`,
+      description: problem.summary,
+      images: ["/images/og-practice-lab.jpg"],
     },
   };
 }

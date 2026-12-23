@@ -11,7 +11,12 @@ export const metadata = {
     title: "108 AI & Core Engineering Project Ideas (20 Free) | Mohit Decodes",
     description:
       "Build standout AI DevTools, RAG pipelines, distributed systems, FinTech ledgers, and real-time web apps with architecture diagrams and starter prompts.",
-    url: "/project-ideas",
+    url: "https://practice.mohitdecodes.in/project-ideas",
+    images: [{ url: "/images/og-practice-lab.jpg", width: 1200, height: 630, alt: "Mohit Decodes 108 Project Ideas" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/images/og-practice-lab.jpg"],
   },
 };
 
