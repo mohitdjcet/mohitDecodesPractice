@@ -36,10 +36,10 @@ export default function Navbar({
   return (
     <header className="no-print sticky top-0 z-40 border-b border-border bg-surface/85 backdrop-blur-md w-full max-w-full overflow-x-clip">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-w-0">
-        <div className="flex items-center gap-3 lg:gap-5 min-w-0">
+        <div className="flex items-center gap-2.5 xl:gap-5 min-w-0">
           <a
             href="https://mohitdecodes.in"
-            className="flex items-center gap-2.5 text-foreground hover:opacity-90 transition-opacity shrink-0"
+            className="flex items-center gap-2 text-foreground hover:opacity-90 transition-opacity shrink-0"
             title="MohitDecodes Home"
           >
             <span className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border transition-transform hover:scale-105">
@@ -63,10 +63,10 @@ export default function Navbar({
           </a>
 
           {/* Primary Same-Site Navigation Tabs */}
-          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-0.5 xl:gap-1">
             <Link
               href="/"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium transition-colors ${
                 isPractice
                   ? "bg-surface-hover text-foreground font-semibold border border-border"
                   : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
@@ -78,7 +78,7 @@ export default function Navbar({
 
             <Link
               href="/playground"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium transition-colors ${
                 isPlayground
                   ? "bg-surface-hover text-foreground font-semibold border border-border"
                   : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
@@ -91,20 +91,20 @@ export default function Navbar({
 
             <Link
               href="/resume-builder"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium transition-colors ${
                 isResume
                   ? "bg-surface-hover text-foreground font-semibold border border-border"
                   : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
               }`}
               title="Free ATS Resume Builder"
             >
-              <FiFileText className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+              <FiFileText className={`h-3.5 w-3.5 text-emerald-500 shrink-0`} />
               <span>Resume</span>
             </Link>
 
             <Link
               href="/project-ideas"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium transition-colors ${
                 isProjects
                   ? "bg-surface-hover text-foreground font-semibold border border-border"
                   : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
@@ -117,14 +117,14 @@ export default function Navbar({
 
             <a
               href="https://mohitdecodes.in/ebooks"
-              className="hidden lg:inline-flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium text-foreground/80 hover:bg-surface-hover hover:text-foreground transition-colors"
+              className="hidden lg:inline-flex items-center whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium text-foreground/80 hover:bg-surface-hover hover:text-foreground transition-colors"
             >
               E-Books
             </a>
 
             <a
               href="https://mohitdecodes.in/premium-course"
-              className="hidden lg:inline-flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium text-foreground/80 hover:bg-surface-hover hover:text-foreground transition-colors"
+              className="hidden lg:inline-flex items-center whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-medium text-foreground/80 hover:bg-surface-hover hover:text-foreground transition-colors"
             >
               Course
             </a>
