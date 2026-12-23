@@ -53,6 +53,10 @@ export const metadata = {
   alternates: {
     canonical: "/",
   },
+  icons: {
+    icon: "/images/logo.jpeg",
+    apple: "/images/logo.jpeg",
+  },
   manifest: "/manifest.webmanifest",
   robots: {
     index: true,

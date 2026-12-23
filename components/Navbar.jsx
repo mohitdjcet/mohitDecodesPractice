@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   FiSun,
@@ -8,7 +9,6 @@ import {
   FiUnlock,
   FiUser,
   FiZap,
-  FiExternalLink,
   FiTerminal,
   FiFileText,
   FiCpu,
@@ -27,40 +27,114 @@ export default function Navbar({
   const isUnlocked = Boolean(leadProfile);
   const freeLeft = Math.max(0, FREE_SOLVED_LIMIT - solvedCount);
 
-  const isPractice = pathname === "/" || pathname.startsWith("/problem");
+  const isPractice =
+    pathname === "/" || pathname.startsWith("/problem") || pathname.startsWith("/questions");
   const isPlayground = pathname.startsWith("/playground");
   const isResume = pathname.startsWith("/resume-builder");
   const isProjects = pathname.startsWith("/project-ideas");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/85 backdrop-blur-md w-full max-w-full overflow-x-clip">
+    <header className="no-print sticky top-0 z-40 border-b border-border bg-surface/85 backdrop-blur-md w-full max-w-full overflow-x-clip">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-w-0">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-foreground hover:opacity-90 transition-opacity min-w-0"
+        <div className="flex items-center gap-3 lg:gap-5 min-w-0">
+          <a
+            href="https://mohitdecodes.in"
+            className="flex items-center gap-2.5 text-foreground hover:opacity-90 transition-opacity shrink-0"
+            title="MohitDecodes Home"
           >
-            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white font-bold text-xs sm:text-sm shadow-sm">
-              MD
+            <span className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border transition-transform hover:scale-105">
+              <Image
+                src="/images/logo.jpeg"
+                alt="MohitDecodes"
+                width={40}
+                height={40}
+                className="h-full w-full object-cover object-top"
+                priority
+              />
             </span>
             <div className="leading-tight min-w-0">
-              <div className="font-heading text-sm sm:text-base font-bold tracking-tight flex items-center gap-1.5 min-w-0">
-                <span className="truncate">MohitDecodes</span>
-                <span className="hidden sm:inline-block rounded-md bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-500 dark:text-violet-300 border border-violet-500/25 shrink-0">
-                  LAB
-                </span>
+              <div className="font-heading text-sm sm:text-base font-bold tracking-tight">
+                MohitDecodes
               </div>
-              <p className="hidden lg:block truncate text-[11px] text-muted">
-                {totalProblems.toLocaleString()} Interactive Problems · First {FREE_SOLVED_LIMIT} Free
+              <p className="hidden xl:block text-[11px] text-muted">
+                {totalProblems.toLocaleString()}+ Problems · Free Practice
               </p>
             </div>
-          </Link>
+          </a>
+
+          {/* Primary Same-Site Navigation Tabs */}
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
+            <Link
+              href="/"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+                isPractice
+                  ? "bg-surface-hover text-foreground font-semibold border border-border"
+                  : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
+              }`}
+            >
+              <FiZap className="h-3.5 w-3.5 text-violet-500 shrink-0" />
+              <span>Interview Practice</span>
+            </Link>
+
+            <Link
+              href="/playground"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+                isPlayground
+                  ? "bg-surface-hover text-foreground font-semibold border border-border"
+                  : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
+              }`}
+              title="Multi-Language Code Playground (17 Languages & Frameworks)"
+            >
+              <FiTerminal className="h-3.5 w-3.5 text-violet-500 shrink-0" />
+              <span>Playground</span>
+            </Link>
+
+            <Link
+              href="/resume-builder"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+                isResume
+                  ? "bg-surface-hover text-foreground font-semibold border border-border"
+                  : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
+              }`}
+              title="Free ATS Resume Builder"
+            >
+              <FiFileText className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+              <span>Resume</span>
+            </Link>
+
+            <Link
+              href="/project-ideas"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
+                isProjects
+                  ? "bg-surface-hover text-foreground font-semibold border border-border"
+                  : "text-foreground/80 hover:bg-surface-hover hover:text-foreground"
+              }`}
+              title="108 AI & Core Project Ideas"
+            >
+              <FiCpu className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <span>Projects</span>
+            </Link>
+
+            <a
+              href="https://mohitdecodes.in/ebooks"
+              className="hidden lg:inline-flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium text-foreground/80 hover:bg-surface-hover hover:text-foreground transition-colors"
+            >
+              E-Books
+            </a>
+
+            <a
+              href="https://mohitdecodes.in/premium-course"
+              className="hidden lg:inline-flex items-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs lg:text-sm font-medium text-foreground/80 hover:bg-surface-hover hover:text-foreground transition-colors"
+            >
+              Course
+            </a>
+          </nav>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {/* Progress / Free Gate indicator */}
           <div
-            className="hidden xl:flex items-center gap-2 rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-medium"
+            className="hidden xl:flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-medium"
             title={
               isUnlocked
                 ? `All ${totalProblems.toLocaleString()} problems unlocked`
@@ -71,65 +145,17 @@ export default function Navbar({
             {isUnlocked ? (
               <span>
                 <strong className="text-foreground">{solvedCount}</strong>
-                <span className="text-muted"> / {totalProblems} Solved</span>
+                <span className="text-muted"> Solved</span>
               </span>
             ) : (
               <span>
                 <strong className="text-foreground">
                   {Math.min(solvedCount, FREE_SOLVED_LIMIT)}
                 </strong>
-                <span className="text-muted"> / {FREE_SOLVED_LIMIT} Free Used</span>
+                <span className="text-muted">/{FREE_SOLVED_LIMIT} Free</span>
               </span>
             )}
           </div>
-
-          <Link
-            href="/playground"
-            className={`hidden sm:inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              isPlayground
-                ? "border-violet-500 bg-violet-600 text-white shadow-sm"
-                : "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-300 hover:bg-violet-500/20"
-            }`}
-            title="Multi-Language Code Playground (17 Languages & Frameworks)"
-            aria-label="Open Playground"
-          >
-            <FiTerminal className="h-3.5 w-3.5 shrink-0" />
-            <span>Playground</span>
-          </Link>
-
-          <Link
-            href="/resume-builder"
-            className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              isResume
-                ? "border-emerald-500 bg-emerald-600 text-white shadow-sm"
-                : "border-border bg-surface-muted text-foreground hover:bg-surface-hover"
-            }`}
-            title="Free ATS Resume Builder"
-          >
-            <FiFileText className={`h-3.5 w-3.5 shrink-0 ${isResume ? "text-white" : "text-emerald-500"}`} />
-            <span>Resume</span>
-          </Link>
-
-          <Link
-            href="/project-ideas"
-            className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              isProjects
-                ? "border-amber-500 bg-amber-600 text-white shadow-sm"
-                : "border-border bg-surface-muted text-foreground hover:bg-surface-hover"
-            }`}
-            title="108 AI & Core Project Ideas (First 20 Free)"
-          >
-            <FiCpu className={`h-3.5 w-3.5 shrink-0 ${isProjects ? "text-white" : "text-amber-500"}`} />
-            <span>Projects</span>
-          </Link>
-
-          <a
-            href="https://mohitdecodes.in"
-            className="hidden lg:inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
-          >
-            <span>Main Site</span>
-            <FiExternalLink className="h-3 w-3 shrink-0" />
-          </a>
 
           <button
             type="button"
@@ -194,7 +220,7 @@ export default function Navbar({
       {/* Mobile 4-Module Quick Switcher Bar */}
       <nav
         aria-label="Module navigation"
-        className="sm:hidden border-t border-border/70 bg-surface-muted/70 px-2.5 py-1.5 grid grid-cols-4 gap-1"
+        className="md:hidden border-t border-border/70 bg-surface-muted/70 px-2.5 py-1.5 grid grid-cols-4 gap-1"
       >
         <Link
           href="/"

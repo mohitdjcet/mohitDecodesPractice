@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 const PRACTICE_LINKS = [
   { label: "10,200+ Interview Problems", href: "/" },
@@ -30,14 +31,20 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-2.5">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-xs font-bold text-white shadow-sm">
-                MD
+            <a href="https://mohitdecodes.in" className="inline-flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border">
+                <Image
+                  src="/images/logo.jpeg"
+                  alt="MohitDecodes"
+                  width={36}
+                  height={36}
+                  className="h-full w-full object-cover object-top"
+                />
               </span>
               <span className="font-heading text-base font-bold tracking-tight">
-                MohitDecodes <span className="text-violet-500">LAB</span>
+                MohitDecodes
               </span>
-            </Link>
+            </a>
             <p className="text-xs text-muted leading-relaxed">
               Free browser-based coding interview lab, 17-language playground, ATS resume builder, and 108 engineering project blueprints by Mohit Kumar.
             </p>
